@@ -16,7 +16,8 @@ import { GlassBackground } from '../../shared/GlassBackground';
 import type { RootStack } from '../../app/navigation';
 import { color, type } from '../../shared/theme';
 import { Icon, Sky } from '../../shared/Visuals';
-import { FavoriteButton, Price, ProductImage } from './ProductView';
+import { FavoriteButton, Price } from './ProductView';
+import { ProductGallery } from './ProductGallery';
 
 export function DetailScreen({
   route,
@@ -46,7 +47,12 @@ export function DetailScreen({
           contentContainerStyle={[styles.content, { paddingTop: headerHeight }]}
         >
           <View style={styles.hero}>
-            <ProductImage uri={product.images[0] || product.thumbnail} />
+            <ProductGallery
+              key={product.id}
+              images={product.images}
+              thumbnail={product.thumbnail}
+              title={product.title}
+            />
           </View>
           <View style={styles.sheet}>
             <Text style={[type.heading, styles.name]}>{product.title}</Text>
@@ -98,9 +104,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   hero: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    height: 275,
     zIndex: 1,
     marginBottom: -58,
   },
