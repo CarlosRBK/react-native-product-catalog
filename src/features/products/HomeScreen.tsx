@@ -16,6 +16,7 @@ import { color, type } from '../../shared/theme';
 import { Icon } from '../../shared/Visuals';
 import { useReducedMotion } from '../../shared/useReducedMotion';
 import { ProductList } from './ProductList';
+import { CatalogSkeleton } from './CatalogSkeleton';
 import { useProducts } from './useProducts';
 import type { Product } from './types';
 
@@ -73,23 +74,15 @@ export function HomeScreen() {
       onRefresh={refresh}
       refreshing={refreshing}
       ListEmptyComponent={
-        <View style={styles.empty}>
-          {loading ? (
-            <ActivityIndicator
-              accessibilityLabel="Cargando productos"
-              size="large"
-              color={color.blue}
-            />
-          ) : (
-            !error && (
-              <>
-                <Icon name="search" tint={color.blue} />
-                <Text style={type.title}>Sin resultados</Text>
-                <Text style={type.body}>Probá con otro título.</Text>
-              </>
-            )
-          )}
-        </View>
+        loading ? (
+          <CatalogSkeleton />
+        ) : error ? undefined : (
+          <View style={styles.empty}>
+            <Icon name="search" tint={color.blue} />
+            <Text style={type.title}>Sin resultados</Text>
+            <Text style={type.body}>Probá con otro título.</Text>
+          </View>
+        )
       }
       ListFooterComponent={
         appending ? <ActivityIndicator color={color.blue} /> : undefined

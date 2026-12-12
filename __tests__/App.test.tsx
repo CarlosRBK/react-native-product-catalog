@@ -56,6 +56,25 @@ test('espera 300 ms desde la última tecla antes de buscar', async () => {
   }
 });
 
+test('muestra la carga hasta recibir la primera página', async () => {
+  let finish!: () => void;
+  get.mockImplementationOnce(
+    () =>
+      new Promise(resolve => {
+        finish = () =>
+          resolve({ data: { products: [product], skip: 0, total: 1 } });
+      }),
+  );
+  await render(<App />);
+  expect(
+    screen.getByRole('progressbar', { name: 'Cargando productos' }),
+  ).toBeVisible();
+  expect(screen.queryByText('Sin resultados')).toBeNull();
+  await act(async () => finish());
+  expect(screen.queryByLabelText('Cargando productos')).toBeNull();
+  expect(screen.getByText('Phone')).toBeVisible();
+});
+
 test('recupera el catálogo después de un error de red', async () => {
   get.mockRejectedValueOnce(new Error('Sin conexión'));
   await render(<App />);
