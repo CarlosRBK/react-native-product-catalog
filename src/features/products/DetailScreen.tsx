@@ -1,6 +1,18 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  Animated,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useAnimatedValue,
+} from 'react-native';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
+import { ProgressiveBlurView } from '@sbaiahmed1/react-native-blur';
+import { GlassBackground } from '../../shared/GlassBackground';
 import type { RootStack } from '../../app/navigation';
 import { color, type } from '../../shared/theme';
 import { Icon, Sky } from '../../shared/Visuals';
@@ -11,19 +23,28 @@ export function DetailScreen({
   navigation,
 }: NativeStackScreenProps<RootStack, 'Detail'>) {
   const { product } = route.params;
+  const { top, left } = useSafeAreaInsets();
+  const headerHeight = top + 60;
+  const scrollY = useAnimatedValue(0);
+  const opacity = scrollY.interpolate({
+    inputRange: [0, 48],
+    outputRange: [0, 1],
+    extrapolate: 'clamp',
+  });
   return (
     <View style={styles.root}>
       <Sky detail />
-      <SafeAreaView style={styles.root} edges={['top', 'left', 'right']}>
-        <Pressable
-          accessibilityLabel="Volver"
-          accessibilityRole="button"
-          onPress={() => navigation.goBack()}
-          style={styles.back}
+      <SafeAreaView style={styles.root} edges={['left', 'right']}>
+        <Animated.ScrollView
+          contentInsetAdjustmentBehavior="never"
+          showsVerticalScrollIndicator={false}
+          scrollEventThrottle={16}
+          onScroll={Animated.event(
+            [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+            { useNativeDriver: true },
+          )}
+          contentContainerStyle={[styles.content, { paddingTop: headerHeight }]}
         >
-          <Icon name="back" tint={color.heading} />
-        </Pressable>
-        <ScrollView contentContainerStyle={styles.content}>
           <View style={styles.hero}>
             <ProductImage uri={product.images[0] || product.thumbnail} />
           </View>
@@ -33,23 +54,45 @@ export function DetailScreen({
             <Text style={[type.title, styles.heading]}>Descripción</Text>
             <Text style={type.body}>{product.description}</Text>
           </View>
-        </ScrollView>
+        </Animated.ScrollView>
         <SafeAreaView edges={['bottom']} style={styles.footer}>
           <FavoriteButton product={product} detail />
         </SafeAreaView>
       </SafeAreaView>
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.header, { height: headerHeight, opacity }]}
+      >
+        <ProgressiveBlurView
+          style={StyleSheet.absoluteFill}
+          direction="blurredTopClearBottom"
+          blurType="light"
+          blurAmount={18}
+          startOffset={top / headerHeight}
+        />
+      </Animated.View>
+      <Pressable
+        accessibilityLabel="Volver"
+        accessibilityRole="button"
+        onPress={() => navigation.goBack()}
+        style={[styles.back, { top: top + 6, left: left + 20 }]}
+      >
+        <GlassBackground amount={12} tint="#FFFFFFBD" style={styles.glass} />
+        <Icon name="back" tint={color.heading} />
+      </Pressable>
     </View>
   );
 }
 const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { flexGrow: 1 },
+  header: { position: 'absolute', top: 0, left: 0, right: 0 },
+  glass: { borderRadius: 24, borderWidth: 1, borderColor: '#FFFFFFAA' },
   back: {
-    marginLeft: 20,
-    marginVertical: 6,
+    position: 'absolute',
     width: 48,
     height: 48,
-    backgroundColor: '#FFFFFFCC',
+    boxShadow: '0 2px 5px #1628500D',
     borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
