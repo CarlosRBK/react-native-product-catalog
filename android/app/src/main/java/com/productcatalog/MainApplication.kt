@@ -1,6 +1,8 @@
 package com.productcatalog
 
 import android.app.Application
+import android.graphics.Typeface
+import com.facebook.react.common.assets.ReactFontManager
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
@@ -22,6 +24,9 @@ class MainApplication : Application(), ReactApplication {
 
   override fun onCreate() {
     super.onCreate()
+    ReactFontManager.getInstance().addCustomFont(
+      "Manrope", Typeface.createFromAsset(assets, "fonts/Manrope.ttf")
+    )
     loadReactNative(this)
   }
 }
