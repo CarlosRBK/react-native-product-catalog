@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {
+  Animated,
+  Easing,
   Image,
   Pressable,
   StyleSheet,
@@ -10,6 +12,7 @@ import {
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { color, space, type } from '../../shared/theme';
 import { Icon } from '../../shared/Visuals';
+import { useReducedMotion } from '../../shared/useReducedMotion';
 import { toggleFavorite } from '../favorites/favoritesSlice';
 import type { Product } from './types';
 
@@ -54,6 +57,27 @@ export function FavoriteButton({
   const dispatch = useAppDispatch();
   const saved = useAppSelector(s => Boolean(s.favorites.entities[product.id]));
   const ready = useAppSelector(s => s.favorites.status === 'ready');
+  const reduced = useReducedMotion();
+  const beat = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (reduced) beat.setValue(1);
+    return () => beat.stopAnimation();
+  }, [beat, reduced]);
+  function toggle() {
+    dispatch(toggleFavorite(product));
+    if (reduced) return;
+    beat.setValue(0);
+    Animated.timing(beat, {
+      toValue: 1,
+      duration: 340,
+      easing: Easing.linear,
+      useNativeDriver: true,
+    }).start();
+  }
+  const scale = beat.interpolate({
+    inputRange: [0, 0.44, 0.75, 1],
+    outputRange: [0.8, 1.2, 0.96, 1],
+  });
   const label = saved ? 'Quitar de favoritos' : 'Agregar a favoritos';
   return (
     <Pressable
@@ -61,7 +85,7 @@ export function FavoriteButton({
       accessibilityState={{ selected: saved, disabled: !ready }}
       accessibilityLabel={`${label}: ${product.title}`}
       disabled={!ready}
-      onPress={() => dispatch(toggleFavorite(product))}
+      onPress={toggle}
       style={({ pressed }) => [
         styles.heart,
         detail && styles.action,
@@ -69,11 +93,13 @@ export function FavoriteButton({
         (pressed || !ready) && styles.dim,
       ]}
     >
-      <Icon
-        name="heart"
-        tint={saved ? color.strong : detail ? color.white : color.muted}
-        fill={saved ? color.coral : 'none'}
-      />
+      <Animated.View style={{ transform: [{ scale }] }}>
+        <Icon
+          name="heart"
+          tint={saved ? color.strong : detail ? color.white : color.muted}
+          fill={saved ? color.coral : 'none'}
+        />
+      </Animated.View>
       {detail && (
         <Text style={[type.title, !saved && styles.white]}>
           {saved ? 'En favoritos' : label}
@@ -90,6 +116,7 @@ export function ProductRow({
   onOpen: () => void;
 }) {
   const compact = useWindowDimensions().width <= 345;
+  const reduced = useReducedMotion();
   return (
     <View style={styles.row}>
       <Pressable
@@ -99,6 +126,7 @@ export function ProductRow({
           styles.open,
           compact && styles.compactOpen,
           pressed && styles.dim,
+          pressed && !reduced && styles.pressed,
         ]}
       >
         <View style={[styles.thumbnail, compact && styles.compactThumbnail]}>
@@ -159,6 +187,7 @@ const styles = StyleSheet.create({
   },
   saved: { backgroundColor: color.soft },
   dim: { opacity: 0.65 },
+  pressed: { transform: [{ scale: 0.97 }] },
   white: { color: color.white },
   bigPrice: { fontSize: 25 },
 });

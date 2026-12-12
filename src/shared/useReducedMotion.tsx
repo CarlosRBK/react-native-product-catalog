@@ -1,13 +1,28 @@
-import { useEffect, useState } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
 import { AccessibilityInfo } from 'react-native';
 
+const ReducedMotion = createContext(true);
+
 export function useReducedMotion() {
+  return useContext(ReducedMotion);
+}
+
+export function MotionProvider({ children }: { children: ReactNode }) {
   const [reduced, setReduced] = useState(true);
   useEffect(() => {
     let active = true;
     const subscription = AccessibilityInfo.addEventListener(
       'reduceMotionChanged',
-      setReduced,
+      enabled => {
+        active = false;
+        setReduced(enabled);
+      },
     );
     AccessibilityInfo.isReduceMotionEnabled().then(enabled => {
       if (active) setReduced(enabled);
@@ -17,5 +32,7 @@ export function useReducedMotion() {
       subscription.remove();
     };
   }, []);
-  return reduced;
+  return (
+    <ReducedMotion.Provider value={reduced}>{children}</ReducedMotion.Provider>
+  );
 }

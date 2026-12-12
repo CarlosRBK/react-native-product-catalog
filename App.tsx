@@ -5,6 +5,7 @@ import { Provider } from 'react-redux';
 import { store } from './src/app/store';
 import { useAppDispatch, useAppSelector } from './src/app/hooks';
 import { Navigator } from './src/app/Navigator';
+import { MotionProvider } from './src/shared/useReducedMotion';
 import { FavoriteNotice } from './src/features/favorites/FavoriteNotice';
 import {
   loadFavorites,
@@ -47,8 +48,10 @@ export default function App() {
       <SafeAreaProvider>
         <StatusBar barStyle="dark-content" />
         <FavoritesSync />
-        <Navigator />
-        <FavoriteNotice />
+        <MotionProvider>
+          <Navigator />
+          <FavoriteNotice />
+        </MotionProvider>
       </SafeAreaProvider>
     </Provider>
   );
