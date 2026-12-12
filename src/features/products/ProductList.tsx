@@ -59,6 +59,7 @@ export function ProductList({
             ref={ref}
             keyExtractor={item => String(item.id)}
             keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
             scrollEventThrottle={16}
             contentContainerStyle={[
               styles.content,
