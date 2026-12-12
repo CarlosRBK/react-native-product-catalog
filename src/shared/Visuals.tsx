@@ -36,12 +36,21 @@ export function Icon({
 export function Sky({ detail = false }: { detail?: boolean }) {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Svg width="100%" height={detail ? '100%' : 380}>
+      <Svg width="100%" height={detail ? '100%' : 365}>
         <Defs>
-          <RadialGradient id="sky" cx="46%" cy="0%" rx="110%" ry="100%">
+          <RadialGradient
+            id="sky"
+            cx={detail ? '50%' : '46%'}
+            cy={detail ? '0%' : '-11.5%'}
+            rx={detail ? '115%' : '100%'}
+            ry={detail ? '84%' : '100%'}
+          >
             <Stop offset="0" stopColor={color.sky} />
-            <Stop offset="0.43" stopColor={color.haze} />
-            <Stop offset="0.72" stopColor={color.light} />
+            <Stop offset={detail ? '0.54' : '0.43'} stopColor={color.haze} />
+            <Stop
+              offset={detail ? '0.77' : '0.72'}
+              stopColor={detail ? '#DFEEFF' : color.light}
+            />
             <Stop offset="1" stopColor={detail ? color.light : color.white} />
           </RadialGradient>
         </Defs>

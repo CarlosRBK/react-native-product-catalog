@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { color, space, type } from '../../shared/theme';
 import { Icon } from '../../shared/Visuals';
@@ -19,7 +26,8 @@ export function Price({
 }) {
   return (
     <Text style={[type.price, large && styles.bigPrice]}>
-      US$ {amount.format(value)}
+      <Text style={[styles.currency, large && styles.largeCurrency]}>US$</Text>{' '}
+      {amount.format(value)}
     </Text>
   );
 }
@@ -81,18 +89,26 @@ export function ProductRow({
   product: Product;
   onOpen: () => void;
 }) {
+  const compact = useWindowDimensions().width <= 345;
   return (
     <View style={styles.row}>
       <Pressable
         accessibilityRole="button"
         onPress={onOpen}
-        style={({ pressed }) => [styles.open, pressed && styles.dim]}
+        style={({ pressed }) => [
+          styles.open,
+          compact && styles.compactOpen,
+          pressed && styles.dim,
+        ]}
       >
-        <View style={styles.thumbnail}>
+        <View style={[styles.thumbnail, compact && styles.compactThumbnail]}>
           <ProductImage uri={product.thumbnail} />
         </View>
         <View style={styles.copy}>
-          <Text numberOfLines={2} style={type.title}>
+          <Text
+            numberOfLines={2}
+            style={[type.title, styles.title, compact && styles.compactTitle]}
+          >
             {product.title}
           </Text>
           <Price value={product.price} />
@@ -112,9 +128,14 @@ const styles = StyleSheet.create({
     paddingVertical: space.gap,
   },
   copy: { flex: 1, gap: 5 },
+  currency: { fontSize: 12.5, fontWeight: '600', letterSpacing: 0 },
+  largeCurrency: { fontSize: 18 },
+  compactOpen: { gap: 12, paddingVertical: 12 },
+  compactThumbnail: { width: 74 },
+  compactTitle: { fontSize: 15, lineHeight: 20 },
+  title: { fontSize: 15.5, lineHeight: 21, letterSpacing: -0.27 },
   thumbnail: {
-    width: '26%',
-    maxWidth: 86,
+    width: 86,
     aspectRatio: 1,
     borderRadius: 18,
     backgroundColor: '#F2F6FA',

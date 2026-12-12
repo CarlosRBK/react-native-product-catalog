@@ -30,6 +30,7 @@ test('espera 300 ms desde la última tecla antes de buscar', async () => {
   jest.useFakeTimers();
   try {
     await render(<App />);
+    expect(screen.getByRole('header', { name: 'Productos.' })).toBeVisible();
     expect(screen.getByText('Phone')).toBeVisible();
     const input = screen.getByPlaceholderText('Buscar por título');
     await fireEvent.changeText(input, 'ph');
