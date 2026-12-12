@@ -1,5 +1,10 @@
 import { createAppStore } from '../../app/store';
-import { loadFavorites, toggleFavorite, storage } from './favoritesSlice';
+import {
+  loadFavorites,
+  retrySave,
+  toggleFavorite,
+  storage,
+} from './favoritesSlice';
 
 const item = {
   id: 8,
@@ -11,6 +16,23 @@ const item = {
 };
 
 beforeEach(() => jest.clearAllMocks());
+
+test('retries a failed write without toggling the favorite again', async () => {
+  const store = createAppStore();
+  await store.dispatch(loadFavorites());
+  jest.mocked(storage.setItem).mockRejectedValueOnce(new Error('Full disk'));
+  store.dispatch(toggleFavorite(item));
+  await new Promise<void>(resolve => setImmediate(resolve));
+  expect(store.getState().favorites.saveFailed).toBe(true);
+  store.dispatch(retrySave());
+  await new Promise<void>(resolve => setImmediate(resolve));
+  expect(store.getState().favorites.saveFailed).toBe(false);
+  expect(storage.setItem).toHaveBeenLastCalledWith(
+    'favorites.v1',
+    JSON.stringify([item]),
+  );
+  expect(store.getState().favorites.entities[8]).toEqual(item);
+});
 
 test('does not overwrite unreadable favorites or allow edits before hydration', async () => {
   const store = createAppStore();

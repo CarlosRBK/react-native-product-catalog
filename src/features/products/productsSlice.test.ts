@@ -126,6 +126,32 @@ test('a failed append preserves the page for retry; refresh replaces results', a
   });
 });
 
+test('refresh wins even if an older page fails afterward', async () => {
+  const store = createAppStore();
+  let fail!: () => void;
+  get
+    .mockResolvedValueOnce(response(firstPage, 11))
+    .mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          fail = () => reject(new Error('Late failure'));
+        }),
+    )
+    .mockResolvedValueOnce(response([product(3)], 1));
+  await store.dispatch(fetchProducts({ query: '' }));
+  const older = store.dispatch(fetchProducts({ mode: 'append' }));
+  await store.dispatch(fetchProducts({ mode: 'refresh' }));
+  fail();
+  await older;
+  expect(store.getState().products).toMatchObject({
+    items: [product(3)],
+    page: 1,
+    hasMore: false,
+    error: null,
+    status: 'succeeded',
+  });
+});
+
 test('aborting a request cancels HTTP without surfacing an error', async () => {
   const store = createAppStore();
   get.mockImplementationOnce(() => new Promise(() => {}));
