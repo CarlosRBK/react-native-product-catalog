@@ -1,113 +1,75 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# ProductCatalog
 
-# Getting Started
+Aplicación móvil en **React Native CLI 0.89 y TypeScript estricto**, sin Expo. Consume [DummyJSON](https://dummyjson.com/docs/products) para explorar productos, buscar por título y guardar favoritos en el dispositivo. No requiere cuenta, claves ni archivo `.env`.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+| Catálogo | Detalle | Favoritos |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/catalogo.png" width="240" alt="Catálogo con búsqueda y precios en dólares"> | <img src="docs/screenshots/detalle.png" width="240" alt="Imagen, descripción y acción de favorito"> | <img src="docs/screenshots/favoritos.png" width="240" alt="Lista de productos guardados"> |
 
-## Step 1: Start Metro
+## Probar en Android
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+**Con el APK de evaluación** (si lo recibiste junto al código): abrí `ProductCatalog.apk` en Android 7 o superior, o arrastralo a un emulador abierto. También podés ejecutar `adb install -r ProductCatalog.apk`. No necesita Metro. El listado y la descarga de imágenes requieren conexión a internet.
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+**Desde el código en Windows o macOS:**
+
+1. Instalá Node.js 24 LTS (24.3 o posterior de la rama 24), npm, JDK 17 y Android Studio. Se probó con Node 24.22.1 y npm 11.19.1. No instales una CLI global.
+2. En SDK Manager instalá Platform 37, Build-Tools 37.0.0, Platform-Tools, Command-line Tools y Emulator. El build usa NDK 28.2.13676358 y CMake 3.22.1. Podés instalarlos desde SDK Tools en **Show Package Details**. Aceptá las licencias del SDK.
+3. Configurá `JAVA_HOME` con la ruta del JDK y `ANDROID_HOME` con la del SDK. Agregá `platform-tools` del SDK a `PATH`. En Windows la ruta habitual del SDK es `%LOCALAPPDATA%\Android\Sdk`; en macOS, `$HOME/Library/Android/sdk`. En Windows se recomienda una ruta de clonación corta como `C:\dev\ProductCatalog` por las rutas de CMake.
+4. Iniciá un emulador desde Device Manager o conectá un dispositivo con depuración USB. `adb devices` debe mostrarlo como `device`. Usá una imagen acorde al equipo, por ejemplo x86_64 en Windows Intel/AMD o ARM64 en Apple Silicon.
+5. Desde la raíz del repositorio, en una terminal:
 
 ```sh
-# Using npm
+npm ci
 npm start
-
-# OR using Yarn
-yarn start
 ```
 
-## Step 2: Build and run your app
-
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
+En una segunda terminal, también desde la raíz:
 
 ```sh
-# Using npm
-npm run android
-
-# OR using Yarn
-yarn android
+npm run android -- --no-packager
 ```
 
-### iOS
+El primer build descarga dependencias de Gradle. Si la app de desarrollo no encuentra Metro, comprobá que esté activo en el puerto 8081 y ejecutá `adb reverse tcp:8081 tcp:8081`. [Configuración oficial del entorno](https://reactnative.dev/docs/set-up-your-environment).
 
-New apps use Swift Package Manager (SPM) for iOS dependencies. `init` sets this up for you, so you do not need CocoaPods or `pod install`.
+### iOS (solo macOS)
 
-```sh
-# Using npm
-npm run ios
-
-# OR using Yarn
-yarn ios
-```
-
-When you add or remove a native library, the next iOS build picks up the change. To refresh the Swift Package Manager setup by hand, run:
+Requiere Xcode con un simulador de iOS, Ruby y Bundler. Después de `npm ci`:
 
 ```sh
-npx react-native spm update
-```
-
-If `init` printed a warning that the Swift Package Manager setup failed, run this command in the project folder, then try again:
-
-```sh
-npx react-native spm add --deintegrate
-```
-
-#### Using CocoaPods instead
-
-To create a new app with CocoaPods, add `--skip-spm` to the `init` command:
-
-```sh
-npx @react-native-community/cli@latest init MyApp --skip-spm
-```
-
-To switch an existing app from Swift Package Manager to CocoaPods, run:
-
-```sh
-npx react-native spm deinit
 bundle install
-cd ios && bundle exec pod install
+cd ios
+bundle exec pod install
+cd ..
+npm run ios
 ```
 
-With CocoaPods, run `bundle exec pod install` again each time you update your native dependencies. For more information, see the [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
+**Alcance de la validación:** Android 17, API 37, ARM64, compilado en macOS. No se ejecutaron builds de iOS ni desde Windows.
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+## Verificación
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+```sh
+npm run typecheck
+npm run lint
+npm test -- --runInBand
+```
 
-## Step 3: Modify your app
+Jest utiliza el store real y sustituye HTTP y almacenamiento nativo. Cubre el debounce, el filtro por título, datos inválidos, solicitudes superpuestas, cancelación, fin de la paginación, reintentos e hidratación de favoritos.
 
-Now that you have successfully run the app, let's make changes!
+**Recorrido manual:** desplazate hasta la segunda página, buscá `phone`, abrí un producto y agregalo a favoritos. Cerrá y volvé a abrir la app. Desde Favoritos comprobá que siga guardado y quitalo desde el detalle. Para probar la recuperación, desconectá internet, deslizá la lista hacia abajo y luego reconectá y pulsá **Reintentar**.
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+## Decisiones técnicas
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
+- **Por funcionalidad.** `src/app` configura Redux y React Navigation; `src/features/products` contiene la API, el estado y las vistas del catálogo; `src/features/favorites` gestiona persistencia y selección por ID. `src/shared` reúne Axios, estilos e iconos. Se comparte el listado entre ambas pestañas.
+- **Red y concurrencia.** Axios usa `https://dummyjson.com` y un tiempo límite de 10 s por solicitud. `createAsyncThunk` propaga `AbortSignal`, evita paginaciones simultáneas con `condition` e ignora respuestas obsoletas con `requestId`. El `createSlice` conserva las páginas cargadas si falla la siguiente.
+- **Paginación real.** `FlatList` pide bloques de 10 mediante `limit` y `skip`. `page` indica la última página remota confirmada, no la cantidad de filas visibles. Los resultados se deduplican por ID.
+- **Búsqueda.** El campo espera 300 ms. `/products/search` también devuelve coincidencias fuera del título; se filtra el título sin distinguir mayúsculas. Si una página no contiene coincidencias y quedan resultados, se consulta la siguiente. Esto puede requerir más de una llamada por búsqueda.
+- **Favoritos.** Redux mantiene `Record<string, Product>`. AsyncStorage conserva una instantánea de los productos para que sigan disponibles fuera de la página actual. La edición se habilita después de leer y validar los datos. Un listener serializa las escrituras y permite reintentar si fallan. No se guardan credenciales ni se garantiza disponibilidad sin conexión de las imágenes o actualización automática de los precios guardados.
+- **Navegación.** Native Stack muestra el detalle por encima de las pestañas. Se pasa una instantánea serializable para mantener el detalle visible aunque se quite el último favorito. El estado de selección se consulta siempre en Redux.
+- **Interfaz.** Fuente [Manrope](assets/fonts/OFL.txt) incluida localmente, iconos y degradado con `react-native-svg`, navegación flotante animada y encabezado colapsable. Los precios se presentan en USD; los textos de producto se muestran como los entrega la API.
+- **Compatibilidad Android.** `AsyncStorage_kspVersion=2.3.9` en `android/gradle.properties` evita que AsyncStorage 3.1.1 elija una versión de KSP incompatible con Kotlin 2.3.21.
 
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
+## Generar el APK autónomo
 
-## Congratulations! :tada:
+Con las dependencias instaladas, entrá en `android` y ejecutá `.\gradlew.bat :app:assembleRelease` en PowerShell o `./gradlew :app:assembleRelease` en macOS. El APK se genera en `android/app/build/outputs/apk/release/app-release.apk`.
 
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+La variante `release` empaqueta el JavaScript, pero utiliza la clave de depuración de la plantilla **solo para evaluación**. No es una firma de producción ni un artefacto para publicar en tiendas.
