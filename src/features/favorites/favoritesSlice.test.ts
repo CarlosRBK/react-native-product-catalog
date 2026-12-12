@@ -1,11 +1,8 @@
+import { createAsyncStorage } from '@react-native-async-storage/async-storage';
 import { createAppStore } from '../../app/store';
-import {
-  loadFavorites,
-  retrySave,
-  toggleFavorite,
-  storage,
-} from './favoritesSlice';
+import { loadFavorites, retrySave, toggleFavorite } from './favoritesSlice';
 
+const storage = createAsyncStorage('catalog');
 const item = {
   id: 8,
   title: 'Test',

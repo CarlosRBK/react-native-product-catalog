@@ -10,7 +10,6 @@ export function DetailScreen({
   route,
   navigation,
 }: NativeStackScreenProps<RootStack, 'Detail'>) {
-  // Keep the detail open even when the last favorite is removed.
   const { product } = route.params;
   return (
     <View style={styles.root}>

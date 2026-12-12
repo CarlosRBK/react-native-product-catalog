@@ -8,6 +8,17 @@ jest.mock('../../shared/api/httpClient', () => ({
 
 const get = jest.mocked(httpClient.get);
 
+test('rechaza una página incompleta si avanzar descartaría productos', async () => {
+  const store = createAppStore();
+  get.mockResolvedValueOnce(response([product(1)], 20));
+  await store.dispatch(fetchProducts({ query: '' }));
+  expect(store.getState().products).toMatchObject({
+    status: 'failed',
+    page: 0,
+    items: [],
+  });
+});
+
 test('rejects invalid product prices before they reach the UI', async () => {
   const store = createAppStore();
   get.mockResolvedValueOnce({

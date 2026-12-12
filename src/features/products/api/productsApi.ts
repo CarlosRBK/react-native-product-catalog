@@ -1,5 +1,5 @@
 import { httpClient } from '../../../shared/api/httpClient';
-import { isProduct } from '../types';
+import { isProduct, type Product } from '../types';
 
 const PAGE_SIZE = 10;
 
@@ -16,8 +16,11 @@ export async function getProducts(
 ) {
   const path = query ? '/products/search' : '/products';
   const term = query.toLowerCase();
-  // DummyJSON also searches descriptions. Page numbers refer to remote pages.
-  for (let current = page; ; current++) {
+  let current = page - 1;
+  let items: Product[];
+  let hasMore: boolean;
+  do {
+    current++;
     const skip = (current - 1) * PAGE_SIZE;
     const { data } = await httpClient.get<ProductsResponse>(path, {
       signal,
@@ -33,17 +36,17 @@ export async function getProducts(
       !data.products.every(isProduct) ||
       data.skip !== skip ||
       !Number.isSafeInteger(data.total) ||
-      data.total < 0
+      data.total < 0 ||
+      data.products.length !==
+        Math.min(PAGE_SIZE, Math.max(0, data.total - skip))
     ) {
       throw new Error('Invalid product page');
     }
-    const items = data.products.filter(product =>
+    items = data.products.filter(product =>
       product.title.toLowerCase().includes(term),
     );
-    const hasMore =
-      data.products.length > 0 && skip + data.products.length < data.total;
-    if (items.length || !hasMore) {
-      return { items, page: current, hasMore };
-    }
-  }
+    hasMore = skip + data.products.length < data.total;
+  } while (items.length === 0 && hasMore);
+
+  return { items, page: current, hasMore };
 }

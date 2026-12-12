@@ -1,4 +1,3 @@
-import { createAsyncStorage } from '@react-native-async-storage/async-storage';
 import {
   createAsyncThunk,
   createListenerMiddleware,
@@ -7,10 +6,9 @@ import {
   isAnyOf,
   type PayloadAction,
 } from '@reduxjs/toolkit';
-import { isProduct, type Product } from '../products/types';
+import type { Product } from '../products/types';
+import { readFavorites, writeFavorites } from './favoritesStorage';
 
-export const storage = createAsyncStorage('catalog');
-const key = 'favorites.v1';
 type FavoritesState = {
   entities: Record<string, Product>;
   status: 'idle' | 'loading' | 'ready' | 'failed';
@@ -26,10 +24,7 @@ const initialState: FavoritesState = {
 export const loadFavorites = createAsyncThunk.withTypes<{ state: State }>()(
   'favorites/load',
   async () => {
-    const raw = await storage.getItem(key);
-    const items: unknown = raw === null ? [] : JSON.parse(raw);
-    if (!Array.isArray(items) || !items.every(isProduct))
-      throw new Error('Invalid favorites');
+    const items = await readFavorites();
     return Object.fromEntries(items.map(product => [product.id, product]));
   },
   {
@@ -74,7 +69,6 @@ export const selectFavorites = createSelector(
 
 export function createFavoritesListener() {
   const listener = createListenerMiddleware<State>();
-  // Keep writes in dispatch order even if the native storage is slow.
   let queue = Promise.resolve();
   listener.startListening({
     matcher: isAnyOf(toggleFavorite, retrySave),
@@ -84,7 +78,7 @@ export function createFavoritesListener() {
       const snapshot = selectFavorites(state);
       queue = queue.then(async () => {
         try {
-          await storage.setItem(key, JSON.stringify(snapshot));
+          await writeFavorites(snapshot);
           api.dispatch(slice.actions.saveResult(true));
         } catch {
           api.dispatch(slice.actions.saveResult(false));
