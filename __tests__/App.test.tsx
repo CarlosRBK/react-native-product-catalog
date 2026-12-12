@@ -1,9 +1,4 @@
-/**
- * @format
- */
-
-import React from 'react';
-import ReactTestRenderer from 'react-test-renderer';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import App from '../App';
 import { httpClient } from '../src/shared/api/httpClient';
 
@@ -15,44 +10,38 @@ jest.mock(
   () => require('react-native-safe-area-context/jest/mock').default,
 );
 
-test('renders a product from the first page and searches after 300 ms', async () => {
-  jest.useFakeTimers();
-  const get = jest.mocked(httpClient.get);
-  get.mockResolvedValue({
-    data: {
-      products: [
-        {
-          id: 1,
-          title: 'Phone',
-          price: 42,
-          description: 'Good',
-          images: [],
-          thumbnail: '',
-        },
-      ],
-      skip: 0,
-      total: 1,
-    },
+const get = jest.mocked(httpClient.get);
+const product = {
+  id: 1,
+  title: 'Phone',
+  price: 42,
+  description: 'Teléfono de prueba',
+  images: [],
+  thumbnail: '',
+};
+
+beforeEach(() => {
+  get.mockReset().mockResolvedValue({
+    data: { products: [product], skip: 0, total: 1 },
   });
-  let app!: ReactTestRenderer.ReactTestRenderer;
+});
+
+test('espera 300 ms desde la última tecla antes de buscar', async () => {
+  jest.useFakeTimers();
   try {
-    await ReactTestRenderer.act(async () => {
-      app = ReactTestRenderer.create(<App />);
+    await render(<App />);
+    expect(screen.getByText('Phone')).toBeVisible();
+    const input = screen.getByPlaceholderText('Buscar por título');
+    await fireEvent.changeText(input, 'ph');
+    await act(() => {
+      jest.advanceTimersByTime(200);
     });
-    expect(
-      app.root.findAllByProps({ children: 'Phone' }).length,
-    ).toBeGreaterThan(0);
-    const input = app.root.findAllByProps({
-      placeholder: 'Buscar por título',
-    })[0];
-    await ReactTestRenderer.act(async () => {
-      input.props.onChangeText('pho');
-    });
-    await ReactTestRenderer.act(async () => {
+    await fireEvent.changeText(input, 'pho');
+    await act(() => {
       jest.advanceTimersByTime(299);
     });
     expect(get).toHaveBeenCalledTimes(1);
-    await ReactTestRenderer.act(async () => {
+    await act(() => {
       jest.advanceTimersByTime(1);
     });
     expect(get).toHaveBeenLastCalledWith(
@@ -62,9 +51,30 @@ test('renders a product from the first page and searches after 300 ms', async ()
       }),
     );
   } finally {
-    await ReactTestRenderer.act(async () => {
-      app?.unmount();
-    });
     jest.useRealTimers();
   }
+});
+
+test('recupera el catálogo después de un error de red', async () => {
+  get.mockRejectedValueOnce(new Error('Sin conexión'));
+  await render(<App />);
+  expect(
+    screen.getByText('No se pudieron cargar los productos.'),
+  ).toBeVisible();
+  await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
+  expect(screen.getByText('Phone')).toBeVisible();
+  expect(screen.queryByText('Reintentar')).toBeNull();
+});
+
+test('permite guardar un producto y quitarlo desde Favoritos', async () => {
+  await render(<App />);
+  await fireEvent.press(screen.getByLabelText('Agregar a favoritos: Phone'));
+  await fireEvent.press(screen.getByRole('tab', { name: 'Favoritos' }));
+  expect(
+    screen.getByRole('tab', { name: 'Favoritos', selected: true }),
+  ).toBeOnTheScreen();
+  expect(screen.getByText('Phone')).toBeOnTheScreen();
+  await fireEvent.press(screen.getByLabelText('Quitar de favoritos: Phone'));
+  expect(screen.getByText('Aún no tenés favoritos')).toBeOnTheScreen();
+  expect(screen.queryByText('Phone')).toBeNull();
 });
