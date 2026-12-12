@@ -1,6 +1,11 @@
 import { createAsyncStorage } from '@react-native-async-storage/async-storage';
 import { createAppStore } from '../../app/store';
-import { loadFavorites, retrySave, toggleFavorite } from './favoritesSlice';
+import {
+  loadFavorites,
+  retrySave,
+  toggleFavorite,
+  undoFavorite,
+} from './favoritesSlice';
 
 const storage = createAsyncStorage('catalog');
 const item = {
@@ -13,6 +18,34 @@ const item = {
 };
 
 beforeEach(() => jest.clearAllMocks());
+
+test('deshacer un alta también la quita del almacenamiento', async () => {
+  const store = createAppStore();
+  await store.dispatch(loadFavorites());
+  store.dispatch(toggleFavorite(item));
+  store.dispatch(undoFavorite());
+  await new Promise<void>(resolve => setImmediate(resolve));
+  expect(store.getState().favorites.entities).toEqual({});
+  expect(storage.setItem).toHaveBeenLastCalledWith('favorites.v1', '[]');
+});
+
+test('deshace solo el último cambio y persiste el producto original', async () => {
+  const store = createAppStore();
+  await store.dispatch(loadFavorites());
+  store.dispatch(toggleFavorite(item));
+  const another = { ...item, id: 9 };
+  store.dispatch(toggleFavorite(another));
+  store.dispatch(toggleFavorite({ ...item, price: 20 }));
+  store.dispatch(undoFavorite());
+  store.dispatch(undoFavorite());
+  await new Promise<void>(resolve => setImmediate(resolve));
+  expect(store.getState().favorites.entities).toEqual({ 8: item, 9: another });
+  expect(storage.setItem).toHaveBeenLastCalledWith(
+    'favorites.v1',
+    JSON.stringify([item, another]),
+  );
+  expect(storage.setItem).toHaveBeenCalledTimes(4);
+});
 
 test('retries a failed write without toggling the favorite again', async () => {
   const store = createAppStore();

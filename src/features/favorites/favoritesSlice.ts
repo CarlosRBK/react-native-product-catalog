@@ -13,12 +13,14 @@ type FavoritesState = {
   entities: Record<string, Product>;
   status: 'idle' | 'loading' | 'ready' | 'failed';
   saveFailed: boolean;
+  lastChange: { id: number; previous: Product | null } | null;
 };
 type State = { favorites: FavoritesState };
 const initialState: FavoritesState = {
   entities: {},
   status: 'idle',
   saveFailed: false,
+  lastChange: null,
 };
 
 export const loadFavorites = createAsyncThunk.withTypes<{ state: State }>()(
@@ -39,8 +41,20 @@ const slice = createSlice({
   reducers: {
     toggleFavorite(state, { payload }: PayloadAction<Product>) {
       if (state.status !== 'ready') return;
-      if (state.entities[payload.id]) delete state.entities[payload.id];
+      const previous = state.entities[payload.id];
+      state.lastChange = { id: payload.id, previous: previous ?? null };
+      if (previous) delete state.entities[payload.id];
       else state.entities[payload.id] = payload;
+    },
+    undoFavorite(state) {
+      if (!state.lastChange) return;
+      const { id, previous } = state.lastChange;
+      if (previous) state.entities[id] = previous;
+      else delete state.entities[id];
+      state.lastChange = null;
+    },
+    dismissChange(state) {
+      state.lastChange = null;
     },
     retrySave() {},
     saveResult(state, action: PayloadAction<boolean>) {
@@ -60,7 +74,8 @@ const slice = createSlice({
     });
   },
 });
-export const { toggleFavorite, retrySave } = slice.actions;
+export const { toggleFavorite, retrySave, undoFavorite, dismissChange } =
+  slice.actions;
 export default slice.reducer;
 export const selectFavorites = createSelector(
   (state: State) => state.favorites.entities,
@@ -71,10 +86,15 @@ export function createFavoritesListener() {
   const listener = createListenerMiddleware<State>();
   let queue = Promise.resolve();
   listener.startListening({
-    matcher: isAnyOf(toggleFavorite, retrySave),
-    effect: (_, api) => {
+    matcher: isAnyOf(toggleFavorite, undoFavorite, retrySave),
+    effect: (action, api) => {
       const state = api.getState();
       if (state.favorites.status !== 'ready') return;
+      if (
+        !retrySave.match(action) &&
+        state.favorites.entities === api.getOriginalState().favorites.entities
+      )
+        return;
       const snapshot = selectFavorites(state);
       queue = queue.then(async () => {
         try {

@@ -97,4 +97,32 @@ test('permite guardar un producto y quitarlo desde Favoritos', async () => {
   await fireEvent.press(screen.getByLabelText('Quitar de favoritos: Phone'));
   expect(screen.getByText('Aún no tenés favoritos')).toBeOnTheScreen();
   expect(screen.queryByText('Phone')).toBeNull();
+  expect(screen.getByText('Ya no está en favoritos')).toBeVisible();
+  await fireEvent.press(screen.getByRole('button', { name: 'Deshacer' }));
+  expect(screen.getByText('Phone')).toBeOnTheScreen();
+  expect(screen.queryByText('Deshacer')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Quitar de favoritos: Phone'));
+});
+
+test('reinicia el plazo al cambiar de favorito y oculta Deshacer a los cuatro segundos', async () => {
+  jest.useFakeTimers();
+  try {
+    await render(<App />);
+    await fireEvent.press(screen.getByLabelText('Agregar a favoritos: Phone'));
+    expect(screen.getByText('Guardado en favoritos')).toBeVisible();
+    await act(() => {
+      jest.advanceTimersByTime(3000);
+    });
+    await fireEvent.press(screen.getByLabelText('Quitar de favoritos: Phone'));
+    await act(() => {
+      jest.advanceTimersByTime(3999);
+    });
+    expect(screen.getByText('Deshacer')).toBeVisible();
+    await act(() => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(screen.queryByText('Deshacer')).toBeNull();
+  } finally {
+    jest.useRealTimers();
+  }
 });
