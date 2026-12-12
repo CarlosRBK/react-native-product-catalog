@@ -17,6 +17,7 @@ import { color, space } from '../../shared/theme';
 import { Sky } from '../../shared/Visuals';
 import { ProductRow } from './ProductView';
 import type { Product } from './types';
+import { rowLayout } from './rowLayout';
 
 type Props = Pick<
   FlatListProps<Product>,
@@ -35,10 +36,8 @@ type Props = Pick<
 };
 
 function Separator() {
-  const compact = useWindowDimensions().width <= 345;
-  return (
-    <View style={[styles.separator, compact && styles.compactSeparator]} />
-  );
+  const { separator } = rowLayout(useWindowDimensions().width);
+  return <View style={[styles.separator, separator]} />;
 }
 
 export function ProductList({
@@ -87,6 +86,5 @@ const styles = StyleSheet.create({
   safe: { flex: 1, paddingHorizontal: space.gutter },
   viewport: { flex: 1 },
   content: { flexGrow: 1 },
-  separator: { height: 1, backgroundColor: color.line, marginLeft: 100 },
-  compactSeparator: { marginLeft: 86 },
+  separator: { height: 1, backgroundColor: color.line },
 });

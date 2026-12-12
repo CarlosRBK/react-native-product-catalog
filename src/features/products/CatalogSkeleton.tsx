@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useReducedMotion } from '../../shared/useReducedMotion';
+import { rowLayout } from './rowLayout';
 
 export function CatalogSkeleton() {
   const { width } = useWindowDimensions();
@@ -27,7 +28,7 @@ export function CatalogSkeleton() {
     shimmer.start();
     return () => shimmer.stop();
   }, [progress, reduced]);
-  const compact = width <= 345;
+  const { spacing, thumbnail } = rowLayout(width);
   const translateX = progress.interpolate({
     inputRange: [0, 1],
     outputRange: [-width, width],
@@ -40,8 +41,8 @@ export function CatalogSkeleton() {
       style={styles.container}
     >
       {Array.from({ length: 6 }, (_, i) => (
-        <View key={i} style={[styles.row, compact && styles.compact]}>
-          <View style={[styles.photo, compact && styles.small]} />
+        <View key={i} style={[styles.row, spacing]}>
+          <View style={[styles.photo, thumbnail]} />
           <View style={styles.copy}>
             <View style={[styles.line, i % 2 === 1 && styles.long]} />
             <View style={[styles.line, styles.price]} />
@@ -75,17 +76,10 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    paddingVertical: 14,
   },
-  compact: { gap: 12, paddingVertical: 12 },
   photo: {
-    width: 86,
-    height: 86,
-    borderRadius: 18,
     backgroundColor: '#EDF1F7',
   },
-  small: { width: 74, height: 74 },
   copy: { flex: 1, gap: 18 },
   line: {
     height: 13,

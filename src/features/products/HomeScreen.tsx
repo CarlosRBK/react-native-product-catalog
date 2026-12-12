@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BlurView } from '@sbaiahmed1/react-native-blur';
+import { GlassBackground } from '../../shared/GlassBackground';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import {
   ActivityIndicator,
@@ -131,14 +131,11 @@ export function HomeScreen() {
             focused && styles.focused,
           ]}
         >
-          <View pointerEvents="none" style={styles.glass}>
-            <BlurView
-              blurType="light"
-              blurAmount={16}
-              overlayColor={focused ? color.white : '#FFFFFFD4'}
-              style={StyleSheet.absoluteFill}
-            />
-          </View>
+          <GlassBackground
+            amount={16}
+            tint={focused ? color.white : '#FFFFFFD4'}
+            style={styles.glass}
+          />
           <Icon name="search" tint={focused ? color.blue : color.muted} />
           <TextInput
             accessibilityLabel="Buscar por título"
@@ -203,8 +200,6 @@ const styles = StyleSheet.create({
     boxShadow: '0 4px 14px #1E418C0B',
   },
   glass: {
-    ...StyleSheet.absoluteFill,
-    overflow: 'hidden',
     borderRadius: 25,
   },
   focused: { borderColor: color.blue },

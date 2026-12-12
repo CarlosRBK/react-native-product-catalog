@@ -10,7 +10,8 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
-import { color, space, type } from '../../shared/theme';
+import { color, type } from '../../shared/theme';
+import { rowLayout } from './rowLayout';
 import { Icon } from '../../shared/Visuals';
 import { useReducedMotion } from '../../shared/useReducedMotion';
 import { toggleFavorite } from '../favorites/favoritesSlice';
@@ -115,7 +116,9 @@ export function ProductRow({
   product: Product;
   onOpen: () => void;
 }) {
-  const compact = useWindowDimensions().width <= 345;
+  const { compact, spacing, thumbnail } = rowLayout(
+    useWindowDimensions().width,
+  );
   const reduced = useReducedMotion();
   return (
     <View style={styles.row}>
@@ -124,12 +127,12 @@ export function ProductRow({
         onPress={onOpen}
         style={({ pressed }) => [
           styles.open,
-          compact && styles.compactOpen,
+          spacing,
           pressed && styles.dim,
           pressed && !reduced && styles.pressed,
         ]}
       >
-        <View style={[styles.thumbnail, compact && styles.compactThumbnail]}>
+        <View style={[styles.thumbnail, thumbnail]}>
           <ProductImage uri={product.thumbnail} />
         </View>
         <View style={styles.copy}>
@@ -152,20 +155,13 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.gap,
-    paddingVertical: space.gap,
   },
   copy: { flex: 1, gap: 5 },
   currency: { fontSize: 12.5, fontWeight: '600', letterSpacing: 0 },
   largeCurrency: { fontSize: 18 },
-  compactOpen: { gap: 12, paddingVertical: 12 },
-  compactThumbnail: { width: 74 },
   compactTitle: { fontSize: 15, lineHeight: 20 },
   title: { fontSize: 15.5, lineHeight: 21, letterSpacing: -0.27 },
   thumbnail: {
-    width: 86,
-    aspectRatio: 1,
-    borderRadius: 18,
     backgroundColor: '#F2F6FA',
     alignItems: 'center',
     justifyContent: 'center',

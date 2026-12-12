@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { BlurView } from '@sbaiahmed1/react-native-blur';
+import { GlassBackground } from '../shared/GlassBackground';
 import {
   Animated,
   Pressable,
@@ -56,14 +56,7 @@ export function FloatingTabBar({
       <View
         style={[styles.bar, { bottom: insets.bottom + 13, width: barWidth }]}
       >
-        <View pointerEvents="none" style={styles.glass}>
-          <BlurView
-            blurType="light"
-            blurAmount={20}
-            overlayColor="#FFFFFFAD"
-            style={StyleSheet.absoluteFill}
-          />
-        </View>
+        <GlassBackground amount={20} tint="#FFFFFFAD" style={styles.glass} />
         <Animated.View
           style={[
             styles.indicator,
@@ -121,9 +114,7 @@ const styles = StyleSheet.create({
     boxShadow: '0 2px 5px #132B5617, 0 10px 24px #132B561C',
   },
   glass: {
-    ...StyleSheet.absoluteFill,
     borderRadius: 60,
-    overflow: 'hidden',
     borderWidth: 1,
     borderColor: '#FFFFFFDB',
   },
