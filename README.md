@@ -85,6 +85,8 @@ Las pruebas de cada slice están junto a su implementación. Las pruebas de inte
 ## Decisiones técnicas
 
 - **Reutilización.** El catálogo y los favoritos comparten `ProductList`. La búsqueda y la paginación quedan en `useProducts` porque solo el catálogo consulta la API.
+- **Sistema de diseño.** Para mantener la consistencia entre pantallas, `src/shared/theme.ts` reúne los *design tokens* de color y espaciado y los estilos tipográficos de Manrope. El buscador, la barra de pestañas y el botón Volver reutilizan `GlassBackground`.
+- **Accesibilidad.** Las pestañas exponen su estado de selección y la etiqueta del botón de favoritos indica la acción y el nombre del producto. Si el dispositivo tiene activada la opción de reducir movimiento, la app omite las animaciones de las filas de carga, del corazón y del cambio de pestaña.
 - **Búsqueda y paginación.** DummyJSON busca en varios campos. La app filtra cada página por título hasta reunir al menos 10 coincidencias o agotar los resultados. Así, el usuario puede ver más coincidencias aunque la primera página no permita hacer scroll. Esto puede requerir solicitudes adicionales. Para catálogos grandes, sería preferible filtrar por título en el backend antes de paginar.
 - **Concurrencia.** Al cambiar la búsqueda se cancela la petición de Axios. En Redux Toolkit, `createAsyncThunk` evita paginaciones simultáneas y el slice usa `requestId` para descartar respuestas anteriores.
 - **Favoritos.** Redux guarda cada producto por ID para consultar su detalle aunque ya no esté en la página actual. Deshacer restaura el estado previo del producto. Las escrituras en AsyncStorage se procesan en orden para que un cambio anterior no sobrescriba uno más reciente.
