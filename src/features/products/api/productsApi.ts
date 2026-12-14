@@ -17,7 +17,7 @@ export async function getProducts(
   const path = query ? '/products/search' : '/products';
   const term = query.toLowerCase();
   let current = page - 1;
-  let items: Product[];
+  const items: Product[] = [];
   let hasMore: boolean;
   do {
     current++;
@@ -42,11 +42,11 @@ export async function getProducts(
     ) {
       throw new Error('Invalid product page');
     }
-    items = data.products.filter(product =>
-      product.title.toLowerCase().includes(term),
-    );
+    for (const product of data.products) {
+      if (product.title.toLowerCase().includes(term)) items.push(product);
+    }
     hasMore = skip + data.products.length < data.total;
-  } while (items.length === 0 && hasMore);
+  } while (items.length < PAGE_SIZE && hasMore);
 
   return { items, page: current, hasMore };
 }
